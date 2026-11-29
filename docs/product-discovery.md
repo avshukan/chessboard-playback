@@ -15,7 +15,7 @@ Future interest: video export and chess pieces represented by people/warriors. B
 ## Starting point (Fact)
 
 - Repository: [avshukan/chessboard-playback](https://github.com/avshukan/chessboard-playback).
-- Bootstrapped from Pet Template v0.2.0, with `AGENTS.md`, `CLAUDE.md`, and basic agent skills.
+- Bootstrapped from Pet Template v0.1.0 (commit `6aff828`), then updated to v0.2.0 in PR #2 (commit `8979c49`). Repository instructions include `AGENTS.md`, `CLAUDE.md`, and basic agent skills.
 - At the beginning of discovery, no application code or chosen stack was present.
 - The repository's `AGENTS.md` requires owner approval for material decisions and branch/PR-based changes.
 
@@ -40,13 +40,15 @@ Future interest: video export and chess pieces represented by people/warriors. B
 | Initial position | Standard chess starting position; no custom starting FEN |
 | Chess rules | Correct moves and standard special events: captures, castling, en passant, promotion |
 | Board | 2D, ordinary chess pieces |
-| Mode | **Pairs** only: neighboring half-moves form pairs; overlap where constraints permit; end order remains correct |
+| Mode | **Pairs** only: fixed, non-overlapping groups of two consecutive half-moves; intra-pair overlap where dependencies permit; completion order preserved |
 | Timing | Per-movement durations can vary; speed stays constant within a movement |
 | Playback | Play/Pause, including pause and resume during an unfinished movement |
 | End state | Board agrees with the final position of the imported main line |
 | First implementation | DAG-based Planner, behind a replaceable Planner boundary |
 
-**Important scope distinction:** the **first working experiment** may show accidental visual intersections of pieces. Universal collision avoidance, including Micro-offset, is **not a prerequisite to demonstrate parallel playback**. Whether further collision handling is needed for MVP acceptance remains a quality decision to evaluate after seeing the prototype.
+**Pairs definition (Accepted):** the PGN main line is split into fixed groups of half-moves 1–2, 3–4, etc. Since MVP games start from the standard position, each complete pair is one White move and Black's reply. A new pair begins **only after the previous pair has fully finished**; there is no inter-pair overlap. Movements within one pair may overlap while respecting their dependencies and PGN completion order. If the game has an odd number of half-moves, its final unpaired half-move plays alone. This is a rule for **Pairs**, not for every future Mode.
+
+**Important scope distinction:** the **first working experiment** may show accidental visual intersections of pieces. Universal collision avoidance, including Micro-offset, is **not a prerequisite to demonstrate parallel playback**.
 
 **PGN source:** a link to a finished Chess.com game is the preferred *user experience*, but direct loading from the link is not assumed available. A narrowly scoped feasibility check may be done first; if retrieval is hard or fragile, PGN paste is sufficient for MVP.
 
@@ -100,6 +102,7 @@ Avoid adding the full collision system before this experiment.
 - Specific castling choreography and path shapes (including knight movement).
 - Formal semantics of completion for compound events and of permitted interaction.
 - How much collision handling is essential for a satisfying MVP after watching actual playback.
+- Exact measurable scenarios for proving that Pairs actually overlaps movements (acceptance criterion 3), rather than allowing a trivial sequential implementation.
 - Which navigation markers matter and what importance levels mean.
 - Detailed development stages, technological stack and deployment: **not yet approved**.
 

@@ -15,27 +15,24 @@ Logical chess states after half-moves remain valid, while intermediate visual st
 
 ## Architecture — agreed logical boundaries
 
-**Accepted names and responsibilities:**
+**Accepted component names and responsibilities; PGN normalization shown as a necessary logical input step:**
 
 ```text
-PGN ───────┐
-           ▼
-Mode ──► Planner ──► Timeline ────────────────────┐
-          (DAG)       │                          │
-                      │ events, times, Markers?  │
-                      ▼                          ▼
-            Player (time, seek) ─── t ─────► Projector
-                                               │
-                                     scene state at t
-                                               ▼
-Appearance ───────────────────────────────► Renderer
-                                               │
-                                               ▼
-                                          Screen (UI)
+PGN ──► Game normalization ──► Planner ──► Timeline ────────────────┐
+                                  ▲           │                    │
+                                 Mode         ▼                    ▼
+                                            Player ─── time t ──► Projector
+                                                                   │
+                                                       scene at t  ▼
+Appearance ────────────────────────────────────────────────────► Renderer
+                                                                   │
+                                                                   ▼
+                                                                Screen
 ```
 
 The diagram shows logical data flow, **not** mandatory classes, services, repositories or process boundaries.
 
+- **Game normalization (required data transformation):** parse PGN/SAN; validate and replay moves from the standard starting position; resolve from/to squares, piece identity and special events. Whether this is a separate code module, and which chess library (if any) to use, remain **Open**.
 - **Planner:** converts a normalized game and Mode into a schedule. First implementation uses DAG; another implementation (STN/CP) should be substitutable without rewriting downstream components.
 - **Timeline:** planner-independent representation of scheduled movements and events, including such events as captures, castling and promotion. No persistence is assumed.
 - **Player:** manages the playback clock, Play/Pause, and eventually Seek/Next/Previous/speed/marker navigation. These commands do not recalculate the plan.
@@ -72,7 +69,7 @@ A **half-move** is not always the same as one visual movement: castling moves ki
 | Precedence DAG | Simple dependencies, efficient earliest-time scheduling | General upper/lower time windows, resource caps and alternative ordering need extra logic | **Selected for first Planner** |
 | Simple Temporal Network (STN) | Numerical time-difference constraints; consistency checks | Resource limits, alternatives and artistic optimization are not intrinsic | Alternative if timing requirements expand |
 | Constraint Programming (CP; e.g. scheduling constraints) | Handles interval resources, alternative choices, optimization objectives | More modelling, solver complexity and possible performance variability | Alternative for demanding adaptive Modes |
-| STN with Preferences (STPP) | Expresses soft timing preferences | Depends on preference functions; does not solve all resource constraints | Deferred research |
+| Simple Temporal Problem with Preferences (STPP) | Expresses soft timing preferences | Depends on preference functions; does not solve all resource constraints | Deferred research |
 | Allen interval algebra | Convenient qualitative relations (before/overlaps/meets) | Does not alone compute numerical timings | Useful vocabulary, not selected as scheduler |
 | Disjunctive temporal problems | Temporal either/or constraints | More complex; often covered by CP in our comparison | Deferred |
 | (Timed) Petri nets, timed automata | Process interactions and formal state verification | Less direct for scheduling a known PGN sequence | Deferred |
@@ -126,7 +123,7 @@ Possible appearances considered, *none chosen*: straight pass-through; fixed roo
 
 **Accepted:** Mode = scheduling/parallelism; Appearance = board/piece/visual presentation. They are independent. Modes are conceived as presets of settings, and Custom settings are a future capability; the exact schema remains **Open**.
 
-**Modes discussed:** Classic (strict sequential), Pairs (two adjacent half-moves, **MVP**), adaptive “Flow”, maximal “Battle” (both working names, not settled product definitions). Group size and simultaneous moving-piece count are different parameters.
+**Modes discussed:** Classic (strict sequential), Pairs (fixed, disjoint two-half-move groups played sequentially; overlap is permitted within each group, **MVP**), adaptive “Flow”, maximal “Battle” (both working names, not settled product definitions). Group size and simultaneous moving-piece count are different parameters. The Pairs grouping rule does not define the scheduling model for other Modes.
 
 **Proposal for ownership of settings:**
 
