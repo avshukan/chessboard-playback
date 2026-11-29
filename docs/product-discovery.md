@@ -52,13 +52,15 @@ Future interest: video export and chess pieces represented by people/warriors. B
 
 **PGN source:** a link to a finished Chess.com game is the preferred *user experience*, but direct loading from the link is not assumed available. A narrowly scoped feasibility check may be done first; if retrieval is hard or fragile, PGN paste is sufficient for MVP.
 
+**MVP castling minimum (Accepted):** king and rook are two visual movements belonging to one chess half-move. They may use straight paths and visually pass through each other. The final squares and chess state must be correct. More sophisticated collision-free choreography is deferred.
+
 ## MVP acceptance criteria (Accepted)
 
 Technical:
 
 1. A correct PGN main line from the standard starting position can be replayed fully.
 2. All standard moves and special events are represented correctly; the final position matches the source game.
-3. Movement intervals inside Pairs overlap when dependencies allow; completion order is preserved.
+3. **Nontrivial parallelism is required:** if both half-moves of a Pairs group are independent, their movement intervals must overlap for a positive amount of time (not just share an endpoint), while their completion order stays consistent with the PGN. For example, verify overlap in each pair of `1. e4 e5 2. Nf3 Nc6`. Dependencies may prevent overlap in other pairs.
 4. Play/Pause works even in the middle of movement, and playback resumes correctly.
 
 Product:
@@ -99,10 +101,9 @@ Avoid adding the full collision system before this experiment.
 
 - Exact settings of Modes, presets and Custom, including interpretation of “maximum parallelism”.
 - Timing formulas, artistic effects and visual readability thresholds.
-- Specific castling choreography and path shapes (including knight movement).
+- Castling choreography beyond the agreed straight-path MVP minimum, and other detailed path shapes (including knight movement).
 - Formal semantics of completion for compound events and of permitted interaction.
 - How much collision handling is essential for a satisfying MVP after watching actual playback.
-- Exact measurable scenarios for proving that Pairs actually overlaps movements (acceptance criterion 3), rather than allowing a trivial sequential implementation.
 - Which navigation markers matter and what importance levels mean.
 - Detailed development stages, technological stack and deployment: **not yet approved**.
 
