@@ -1,0 +1,108 @@
+# Product Discovery — Chessboard Playback
+
+> Status: working record of owner discussions, 23–29 November 2026.
+> This document distinguishes **Fact**, **Accepted**, **Proposal**, and **Open**.
+> **Accepted** means explicitly agreed in conversation, not implemented or merged.
+
+## Product Vision
+
+Chessboard Playback reimagines the **visual timing** of a recorded chess game. A game is a fixed, ordered sequence of legal half-moves, but the movements representing those half-moves may overlap in time, making the game look more like a continuous battle.
+
+Chess rules, move order, and the resulting game are **not** changed. The product is primarily a spectacle for its owner's enjoyment and a practical exercise in building a complete project with AI assistance. A mass audience or commercial market fit is **not** a goal.
+
+Future interest: video export and chess pieces represented by people/warriors. Both are **outside MVP**.
+
+## Starting point (Fact)
+
+- Repository: [avshukan/chessboard-playback](https://github.com/avshukan/chessboard-playback).
+- Bootstrapped from Pet Template v0.2.0, with `AGENTS.md`, `CLAUDE.md`, and basic agent skills.
+- At the beginning of discovery, no application code or chosen stack was present.
+- The repository's `AGENTS.md` requires owner approval for material decisions and branch/PR-based changes.
+
+## Product direction (Accepted)
+
+- A user can eventually choose a **Mode (Режим)**: rules for scheduling and parallelism.
+- Modes can be named presets with fixed combinations of settings. A **Custom** preset with editable settings is a future direction; exact parameters and UI are **Open**.
+- **Appearance (Оформление)** is separate from Mode: a given timing mode need not imply a particular visual style.
+- **Classic** (sequential half-moves) and **Pairs** (adjacent pairs with overlapping movements) remain distinct desired modes. Other modes, including adaptive/maximal parallelism, remain under exploration. None is cancelled by selecting Pairs for MVP.
+- The original “chunks” idea is a useful way to describe Pairs, **not** a required universal model of time.
+- Movement start times may differ. Movement **completion order follows the PGN half-move order**, even when movement intervals overlap.
+- A movement can have its own duration; the same piece can move at different speeds on different half-moves. Its speed is constant **during one movement**.
+- Duration may depend on distance and artistic considerations. Extra movement time and separate event-effect time are distinct possible controls.
+
+## MVP — agreed scope (Accepted)
+
+**Primary user story:** paste the PGN of a game that starts from the standard chess position, press **Play**, and watch the main line on a 2D chessboard as partly overlapping movements.
+
+| Area | MVP behavior |
+| --- | --- |
+| Input | Paste valid PGN; support the main line only |
+| Initial position | Standard chess starting position; no custom starting FEN |
+| Chess rules | Correct moves and standard special events: captures, castling, en passant, promotion |
+| Board | 2D, ordinary chess pieces |
+| Mode | **Pairs** only: neighboring half-moves form pairs; overlap where constraints permit; end order remains correct |
+| Timing | Per-movement durations can vary; speed stays constant within a movement |
+| Playback | Play/Pause, including pause and resume during an unfinished movement |
+| End state | Board agrees with the final position of the imported main line |
+| First implementation | DAG-based Planner, behind a replaceable Planner boundary |
+
+**Important scope distinction:** the **first working experiment** may show accidental visual intersections of pieces. Universal collision avoidance, including Micro-offset, is **not a prerequisite to demonstrate parallel playback**. Whether further collision handling is needed for MVP acceptance remains a quality decision to evaluate after seeing the prototype.
+
+**PGN source:** a link to a finished Chess.com game is the preferred *user experience*, but direct loading from the link is not assumed available. A narrowly scoped feasibility check may be done first; if retrieval is hard or fragile, PGN paste is sufficient for MVP.
+
+## MVP acceptance criteria (Accepted)
+
+Technical:
+
+1. A correct PGN main line from the standard starting position can be replayed fully.
+2. All standard moves and special events are represented correctly; the final position matches the source game.
+3. Movement intervals inside Pairs overlap when dependencies allow; completion order is preserved.
+4. Play/Pause works even in the middle of movement, and playback resumes correctly.
+
+Product:
+
+1. Watch 2–3 games with different characteristics.
+2. Evaluate whether the result actually feels like a parallel battle.
+3. Check whether the action is understandable rather than visually chaotic.
+4. Most importantly: **would the owner want to watch another game?**
+
+The qualitative judgment is part of success. Technical correctness alone is insufficient.
+
+## Deliberately outside MVP (Accepted direction)
+
+- Multiple selectable Modes and editable Custom settings UI.
+- Adaptive/maximal parallelism.
+- Full manual navigation (Next/Previous, seeking, marker-based jumps) as user-facing features; design should **not prevent** them.
+- Arbitrary FEN starting positions; PGN variations/comments/engine annotations as playback content.
+- 3D, characters/warriors, elaborate scene choreography, camera movement.
+- Video/GIF export.
+- General collision avoidance, automatic pathfinding, stationary-piece sidestepping, and a production-ready Micro-offset mechanism.
+- Unneeded backend, accounts, storage, infrastructure, or a chosen implementation stack.
+
+These are scope boundaries for the first MVP, not permanent rejections.
+
+## Smallest experiment before universal PGN support (Accepted)
+
+Start with **one predetermined game** and a minimal 2D animation that proves Pairs is visually meaningful. No general PGN import is required for this experiment; general PGN is required for MVP.
+
+Test:
+- visible overlap of two consecutive half-moves;
+- completion order;
+- pause/resume at intermediate positions;
+- at least one capture or other special event, if feasible within the bounded experiment.
+
+Avoid adding the full collision system before this experiment.
+
+## Open product questions
+
+- Exact settings of Modes, presets and Custom, including interpretation of “maximum parallelism”.
+- Timing formulas, artistic effects and visual readability thresholds.
+- Specific castling choreography and path shapes (including knight movement).
+- Formal semantics of completion for compound events and of permitted interaction.
+- How much collision handling is essential for a satisfying MVP after watching actual playback.
+- Which navigation markers matter and what importance levels mean.
+- Detailed development stages, technological stack and deployment: **not yet approved**.
+
+## Next action (Proposal, not authorization to code)
+
+Review this discovery record, agree on a small implementation-stage plan and verify the first animation against the visual acceptance criteria. See [Technical Research](technical-research.md) for architecture and mathematical-model trade-offs.
