@@ -1,0 +1,158 @@
+# Technical Research — Chessboard Playback
+
+> Working research notes as of 29 November 2026. These notes do **not** select a stack or authorize implementation. Status markers: **Fact**, **Accepted**, **Proposal**, **Open**.
+> Read alongside [Product Discovery](product-discovery.md).
+
+## The three problems (Accepted observations)
+
+1. **Dependencies:** which movements/events may overlap without breaking chess causality?
+2. **Scheduling:** when does each movement/event start and finish?
+3. **Spectacle:** among valid schedules, which is easiest to follow and most interesting to watch?
+
+A single mathematical formalism need not solve all three. The chess move sequence is already known from PGN; this is **visual scheduling of a recorded game**, not planning chess moves to reach a position.
+
+Logical chess states after half-moves remain valid, while intermediate visual states need not be legal chess positions: pieces can be between squares.
+
+## Architecture — agreed logical boundaries
+
+**Accepted names and responsibilities:**
+
+```text
+PGN ───────┐
+           ▼
+Mode ──► Planner ──► Timeline ────────────────────┐
+          (DAG)       │                          │
+                      │ events, times, Markers?  │
+                      ▼                          ▼
+            Player (time, seek) ─── t ─────► Projector
+                                               │
+                                     scene state at t
+                                               ▼
+Appearance ───────────────────────────────► Renderer
+                                               │
+                                               ▼
+                                          Screen (UI)
+```
+
+The diagram shows logical data flow, **not** mandatory classes, services, repositories or process boundaries.
+
+- **Planner:** converts a normalized game and Mode into a schedule. First implementation uses DAG; another implementation (STN/CP) should be substitutable without rewriting downstream components.
+- **Timeline:** planner-independent representation of scheduled movements and events, including such events as captures, castling and promotion. No persistence is assumed.
+- **Player:** manages the playback clock, Play/Pause, and eventually Seek/Next/Previous/speed/marker navigation. These commands do not recalculate the plan.
+- **Projector:** computes the complete visual scene at a requested timeline time `t`, even when multiple pieces are mid-movement. The computation should be reproducible for the same Timeline and time.
+- **Renderer:** draws the returned scene according to **Appearance**. Other renderers (e.g. 3D) should not require changing the Planner.
+- **Screen (Экран):** the resulting UI/output, not necessarily a separate module.
+- **Markers:** points in Timeline useful for navigation. Different marker types and importance levels were accepted as a direction; fields, priorities and generation rules are **Open**.
+
+**Accepted navigation semantics:** jumping to a half-move means seeking to its corresponding time on the battle Timeline. Another piece may still be moving. Pausing may show any intermediate scene. This is not a forced static board position after the move.
+
+**Proposal:** treat Timeline as a minimal intermediate representation (IR) and Projector as the interpretation layer. Exact interfaces, data structures, identity tracking and snapshot/indexing choices are **Open**. Do not implement generalized plugins or storage just because these seams exist.
+
+## Time and constraints
+
+For a movement `i`:
+
+- `s_i` — start time; `f_i` — finish time; `d_i = f_i - s_i` — duration.
+- Movement position advances at constant speed along its chosen path within `[s_i, f_i]`.
+- Durations can vary across movements, including repeated moves of one piece.
+- In overlapping Modes, `f_1 <= f_2 <= ...` follows the PGN half-move order.
+- Starts need not be ordered the same way as finishes, subject to dependencies.
+- Artistic movement duration and an event's separate effect duration are distinct concepts.
+
+For an STN, a time difference constraint can be expressed as `L_ij <= t_j - t_i <= U_ij`. This is a reference model, **not** an accepted replacement for DAG.
+
+A **half-move** is not always the same as one visual movement: castling moves king and rook. Timeline must eventually handle multiple movements and events associated with a single half-move.
+
+## Mathematical-model research
+
+**Accepted:** start with a **DAG-based Planner** because it looks smallest for the first Pairs implementation. Keep its output independent of mathematical machinery.
+
+| Model | Strength | Limitation for us | Research conclusion |
+| --- | --- | --- | --- |
+| Precedence DAG | Simple dependencies, efficient earliest-time scheduling | General upper/lower time windows, resource caps and alternative ordering need extra logic | **Selected for first Planner** |
+| Simple Temporal Network (STN) | Numerical time-difference constraints; consistency checks | Resource limits, alternatives and artistic optimization are not intrinsic | Alternative if timing requirements expand |
+| Constraint Programming (CP; e.g. scheduling constraints) | Handles interval resources, alternative choices, optimization objectives | More modelling, solver complexity and possible performance variability | Alternative for demanding adaptive Modes |
+| STN with Preferences (STPP) | Expresses soft timing preferences | Depends on preference functions; does not solve all resource constraints | Deferred research |
+| Allen interval algebra | Convenient qualitative relations (before/overlaps/meets) | Does not alone compute numerical timings | Useful vocabulary, not selected as scheduler |
+| Disjunctive temporal problems | Temporal either/or constraints | More complex; often covered by CP in our comparison | Deferred |
+| (Timed) Petri nets, timed automata | Process interactions and formal state verification | Less direct for scheduling a known PGN sequence | Deferred |
+| RCPSP | Scheduling problem with precedence + bounded resources | A problem class, not a directly competing software module | Potential future CP formulation |
+
+The comparison is **qualitative**, not a benchmark or a proof of adequacy. All three main approaches can represent simple move-order dependencies and fixed-duration moves. A common implementation challenge is **discovering chess/geometry constraints correctly before solving any timetable**.
+
+**Important limitation:** DAG by itself does not detect geometric collisions. The first DAG Planner can be intentionally small; full resource/concurrency/geometry handling is not implicitly included by the word “DAG”.
+
+## Agreed experiment scenarios (not yet executed)
+
+Evaluate the same input and constraints across representations/strategies as needed:
+
+1. **Independent moves:** `1. e4 e5 2. Nf3 Nc6` — overlap while preserving ordered finishes.
+2. **Sequential captures on one square:** `1. e4 d5 2. exd5 Qxd5` — ensure the captures occur in order even when motion overlaps.
+3. **Same piece moves again:** later departure cannot precede its prior arrival.
+4. **Castling:** one half-move, two piece movements, a special permitted interaction.
+5. **Promotion:** movement followed by a piece-identity/type change at the correct event.
+6. **En passant:** the captured pawn disappears from its actual square, not the capturing pawn's destination.
+7. **Longer combination:** 8–12 half-moves with several simultaneous dependencies; later test parallelism caps and time preferences.
+
+Measure modelling difficulty, clarity/validity of Timeline, number of useful overlaps and behavior of presets. Prior comparisons were *thought experiments*, with example times chosen manually; **no solvers were implemented or benchmarked**.
+
+## Physical interaction and choreography
+
+**Accepted (direction):**
+
+- Avoid accidental collisions where practical. Captures and castling are permitted **special interactions**, not ordinary accidental collisions.
+- The initial rule “adjust time but keep straight paths” was **relaxed**: small lateral **Micro-offset** deviations may be applied in the longer-term generic collision mechanism.
+- Micro-offset should be a **general mechanism**, not a castling-only hardcoded animation.
+- Do not implement unconstrained automatic pathfinding now.
+- Stationary pieces do **not** move aside to let a moving piece pass in the first implementation.
+- The first parallel-animation experiment may permit accidental visual overlaps. Geometry analysis is deferred until the feature is tackled.
+
+**Open / risks:**
+
+- Whether a small offset always suffices is **not proven**. Shrinking piece graphics creates clearance, but does not necessarily resolve two objects following an identical path or conflicts involving fixed obstacles.
+- Piece size, hitboxes, allowable side clearance, board boundaries, collision resolution priority (time vs offset), fallback when no collision-free movement exists.
+- Appearance changes visual size/geometry; a collision-aware Planner may need geometry information without coupling to a specific Renderer. The exact boundary is **Open**.
+- The timing of allowed contact and disappearance for captures is not specified.
+
+### Castling — explicitly deferred
+
+In standard short castling, a king moves e1→g1 and the rook h1→f1. Their straight visual paths pass through one another. **Sequential movement by itself does not solve this geometric conflict.**
+
+Possible appearances considered, *none chosen*: straight pass-through; fixed rook jump; local sidestep; custom avoidance path; instant reposition; a future choreographed “warrior” interaction.
+
+**Accepted:** castling is one chess half-move with two visual movements and a permitted special interaction. The precise choreography is **Open** and should be decided by comparing animations rather than inventing a universal rule now.
+
+## Mode, Appearance and settings
+
+**Accepted:** Mode = scheduling/parallelism; Appearance = board/piece/visual presentation. They are independent. Modes are conceived as presets of settings, and Custom settings are a future capability; the exact schema remains **Open**.
+
+**Modes discussed:** Classic (strict sequential), Pairs (two adjacent half-moves, **MVP**), adaptive “Flow”, maximal “Battle” (both working names, not settled product definitions). Group size and simultaneous moving-piece count are different parameters.
+
+**Proposal for ownership of settings:**
+
+- Planner: limits/dependencies/overlap and calculated movement durations.
+- Timeline: output data; not necessarily user-configurable.
+- Player: playback time and viewing speed (different from piece motion speed).
+- Renderer: Appearance, size, visuals and effects.
+- A configuration UI could assemble named presets, but must not hide conceptual differences between Mode and Appearance.
+
+Separate artistic movement duration from post-arrival effects; visual effects may require coordination with the Timeline, but the detailed contract is **Open**.
+
+## Existing-product evidence and caveats
+
+- [Lichess Chessground](https://github.com/lichess-org/chessground), especially `src/board.ts` and `src/anim.ts`, is a reference for standard chess animation. In the examined code, castling updates king/rook positions and animation is computed from before/after positions. This is **not** an established solution for physical collision avoidance.
+- [Google OR-Tools scheduling examples](https://developers.google.com/optimization/scheduling/job_shop) illustrate CP scheduling constraints; their existence does not establish that CP is needed here.
+- Chess.com and other chess players already provide ordinary move playback. Their animation behavior is a reference for usability, not proof that our parallel playback exists or is desirable.
+- A direct Chess.com game-link import should be **tested**, not assumed to be a documented, reliable one-game public API. PGN paste is the agreed MVP fallback.
+
+## What remains open before implementation planning
+
+1. Smallest representative game and exact constraints for the first Pairs experiment.
+2. Exact Timeline/Projector contract, including move identity, compound events and seek semantics.
+3. How to decide start offsets and varying durations with the minimal DAG implementation.
+4. How to validate special events while maintaining ordered completion and continuous motion.
+5. What quality threshold makes permitted visual intersections unacceptable.
+6. When to begin marker navigation and richer Mode settings.
+7. Stack, platform and deployment decisions — **not chosen by Pet Template**.
+
+**Next step (Proposal):** write a short, testable first-implementation plan after the owner reviews these records. No application code or backlog is included in this documentation PR.
