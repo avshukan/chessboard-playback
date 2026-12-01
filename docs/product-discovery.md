@@ -26,7 +26,7 @@ Future interest: video export and chess pieces represented by people/warriors. B
 - **Appearance (Оформление)** is separate from Mode: a given timing mode need not imply a particular visual style.
 - **Classic** (sequential half-moves) and **Pairs** (adjacent pairs with overlapping movements) remain distinct desired modes. Other modes, including adaptive/maximal parallelism, remain under exploration. None is cancelled by selecting Pairs for MVP.
 - The original “chunks” idea is a useful way to describe Pairs, **not** a required universal model of time.
-- Movement start times may differ. Movement **completion order follows the PGN half-move order**, even when movement intervals overlap.
+- **Global timing rule for every Mode:** the start times and finish times of consecutive PGN half-moves are each nondecreasing: `s_i <= s_(i+1)` and `f_i <= f_(i+1)`. Simultaneous starts and finishes are allowed, including within Pairs. When logical events finish at the same time, apply them in PGN order. Movements may still overlap.
 - A movement can have its own duration; the same piece can move at different speeds on different half-moves. Its speed is constant **during one movement**.
 - Duration may depend on distance and artistic considerations. Extra movement time and separate event-effect time are distinct possible controls.
 
@@ -46,19 +46,21 @@ Future interest: video export and chess pieces represented by people/warriors. B
 | End state | Board agrees with the final position of the imported main line |
 | First implementation | DAG-based Planner, behind a replaceable Planner boundary |
 
-**Pairs definition (Accepted):** the PGN main line is split into fixed groups of half-moves 1–2, 3–4, etc. Since MVP games start from the standard position, each complete pair is one White move and Black's reply. A new pair begins **only after the previous pair has fully finished**; there is no inter-pair overlap. Movements within one pair may overlap while respecting their dependencies and PGN completion order. If the game has an odd number of half-moves, its final unpaired half-move plays alone. This is a rule for **Pairs**, not for every future Mode.
+**Pairs definition (Accepted):** the PGN main line is split into fixed groups of half-moves 1–2, 3–4, etc. Since MVP games start from the standard position, each complete pair is one White move and Black's reply. A new pair begins **only after the previous pair has fully finished**; there is no inter-pair overlap. Movements within one pair may overlap while respecting the global start/finish order and chess-causality dependencies. If the game has an odd number of half-moves, its final unpaired half-move plays alone. Only the pair grouping and inter-pair separation are specific to **Pairs**; the start/finish order applies to all Modes.
 
 **Important scope distinction:** the **first working experiment** may show accidental visual intersections of pieces. Universal collision avoidance, including Micro-offset, is **not a prerequisite to demonstrate parallel playback**.
 
 **PGN source:** a link to a finished Chess.com game is the preferred *user experience*, but direct loading from the link is not assumed available. A narrowly scoped feasibility check may be done first; if retrieval is hard or fragile, PGN paste is sufficient for MVP.
+
+**MVP castling minimum (Accepted):** king and rook are two visual movements belonging to one chess half-move. They may use straight paths and visually pass through each other. The final squares and chess state must be correct. More sophisticated collision-free choreography is deferred.
 
 ## MVP acceptance criteria (Accepted)
 
 Technical:
 
 1. A correct PGN main line from the standard starting position can be replayed fully.
-2. All standard moves and special events are represented correctly; the final position matches the source game.
-3. Movement intervals inside Pairs overlap when dependencies allow; completion order is preserved.
+2. All standard moves and special events are represented correctly; **chess-causality dependencies**, including [logical path clearing](technical-research.md#time-and-constraints), are respected even if rendered figures temporarily intersect. The final position matches the source game.
+3. **Nontrivial parallelism is required:** for a Pairs group with no chess-causal requirement to run its two half-moves sequentially, their movement intervals must overlap for a **positive** amount of time (not just share an endpoint), while preserving the global start/finish order. Such independence is determined by the moves and their event dependencies, **not** by an arbitrary Planner label. For example, verify overlap in both pairs of `1. e4 e5 2. Nf3 Nc6`. A dependency can delay an event without forcing both complete movements to be sequential; avoid treating any interaction as an automatic ban on overlap.
 4. Play/Pause works even in the middle of movement, and playback resumes correctly.
 
 Product:
@@ -99,10 +101,9 @@ Avoid adding the full collision system before this experiment.
 
 - Exact settings of Modes, presets and Custom, including interpretation of “maximum parallelism”.
 - Timing formulas, artistic effects and visual readability thresholds.
-- Specific castling choreography and path shapes (including knight movement).
+- Castling choreography beyond the agreed straight-path MVP minimum, and other detailed path shapes (including knight movement).
 - Formal semantics of completion for compound events and of permitted interaction.
 - How much collision handling is essential for a satisfying MVP after watching actual playback.
-- Exact measurable scenarios for proving that Pairs actually overlaps movements (acceptance criterion 3), rather than allowing a trivial sequential implementation.
 - Which navigation markers matter and what importance levels mean.
 - Detailed development stages, technological stack and deployment: **not yet approved**.
 

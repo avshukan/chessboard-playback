@@ -47,14 +47,20 @@ The diagram shows logical data flow, **not** mandatory classes, services, reposi
 
 ## Time and constraints
 
-For a movement `i`:
+For PGN half-move `i`, let `s_i` and `f_i` denote its scheduled start and finish boundaries. The exact aggregation of multiple movements/events inside a compound half-move (e.g. castling) remains **Open**.
 
-- `s_i` — start time; `f_i` — finish time; `d_i = f_i - s_i` — duration.
-- Movement position advances at constant speed along its chosen path within `[s_i, f_i]`.
-- Durations can vary across movements, including repeated moves of one piece.
-- In overlapping Modes, `f_1 <= f_2 <= ...` follows the PGN half-move order.
-- Starts need not be ordered the same way as finishes, subject to dependencies.
-- Artistic movement duration and an event's separate effect duration are distinct concepts.
+**Accepted global rule — for every Mode and every adjacent pair of PGN half-moves:**
+
+- **Start order:** `s_i <= s_(i+1)`.
+- **Finish order:** `f_i <= f_(i+1)`.
+- Both inequalities are **nonstrict**: simultaneous starts and simultaneous finishes are allowed, as is overlapping movement.
+- Logical events with the same finish timestamp are processed in **PGN order**. When starts coincide, process logical departures consistently with that order.
+
+For individual piece movements, duration may vary from one move to the next, but speed stays constant **during** each movement. For an individual movement, `d = f - s`; artistic duration may be separate from a post-movement effect duration.
+
+**Accepted logical occupancy rule:** a moving piece vacates its origin square when its movement **starts**, even if the rendered figure has not physically left that square. Later half-moves may rely on that square being free. This is a rule for chess-causality dependencies, not a guarantee that rendered figures cannot intersect.
+
+**Other chess-causality constraints** (captures, arrival before reuse of a piece, promotion and compound events) still apply. The global order alone does not imply that every move interaction is safe.
 
 For an STN, a time difference constraint can be expressed as `L_ij <= t_j - t_i <= U_ij`. This is a reference model, **not** an accepted replacement for DAG.
 
@@ -85,11 +91,12 @@ Evaluate the same input and constraints across representations/strategies as nee
 
 1. **Independent moves:** `1. e4 e5 2. Nf3 Nc6` — overlap while preserving ordered finishes.
 2. **Sequential captures on one square:** `1. e4 d5 2. exd5 Qxd5` — ensure the captures occur in order even when motion overlaps.
-3. **Same piece moves again:** later departure cannot precede its prior arrival.
-4. **Castling:** one half-move, two piece movements, a special permitted interaction.
-5. **Promotion:** movement followed by a piece-identity/type change at the correct event.
-6. **En passant:** the captured pawn disappears from its actual square, not the capturing pawn's destination.
-7. **Longer combination:** 8–12 half-moves with several simultaneous dependencies; later test parallelism caps and time preferences.
+3. **Path cleared by the previous half-move:** `1. e4 e5 2. Nf3 Qf6 3. Ng1 Qxf2+` — within pair 3, the queen travels through f3. The knight logically vacates f3 when `Ng1` **starts**. Under the newly accepted global start order, the queen cannot start before the knight, so this particular path-clearing dependency is already satisfied without an extra crossing-time constraint. Check that the Planner does **not** needlessly serialize these movements. Other intermediate-square cases and their exact dependency representation remain **Open**.
+4. **Same piece moves again:** later departure cannot precede its prior arrival.
+5. **Castling:** one half-move, two piece movements, a special permitted interaction.
+6. **Promotion:** movement followed by a piece-identity/type change at the correct event.
+7. **En passant:** the captured pawn disappears from its actual square, not the capturing pawn's destination.
+8. **Longer combination:** 8–12 half-moves with several simultaneous dependencies; later test parallelism caps and time preferences.
 
 Measure modelling difficulty, clarity/validity of Timeline, number of useful overlaps and behavior of presets. Prior comparisons were *thought experiments*, with example times chosen manually; **no solvers were implemented or benchmarked**.
 
@@ -102,6 +109,7 @@ Measure modelling difficulty, clarity/validity of Timeline, number of useful ove
 - Micro-offset should be a **general mechanism**, not a castling-only hardcoded animation.
 - Do not implement unconstrained automatic pathfinding now.
 - Stationary pieces do **not** move aside to let a moving piece pass in the first implementation.
+- **Accepted future vision, outside MVP:** when a knight moves, its figure travels **between** other pieces instead of jumping over them. Pieces along its passage may temporarily move aside and return. This is an explicit future exception to the first-implementation restriction on stationary figures.
 - The first parallel-animation experiment may permit accidental visual overlaps. Geometry analysis is deferred until the feature is tackled.
 
 **Open / risks:**
@@ -111,13 +119,13 @@ Measure modelling difficulty, clarity/validity of Timeline, number of useful ove
 - Appearance changes visual size/geometry; a collision-aware Planner may need geometry information without coupling to a specific Renderer. The exact boundary is **Open**.
 - The timing of allowed contact and disappearance for captures is not specified.
 
-### Castling — explicitly deferred
+### Castling — accepted MVP minimum; advanced choreography deferred
 
 In standard short castling, a king moves e1→g1 and the rook h1→f1. Their straight visual paths pass through one another. **Sequential movement by itself does not solve this geometric conflict.**
 
-Possible appearances considered, *none chosen*: straight pass-through; fixed rook jump; local sidestep; custom avoidance path; instant reposition; a future choreographed “warrior” interaction.
+**Accepted MVP behavior:** castling is one half-move with two visual movements. King and rook may follow straight paths and visually cross; the resulting chess state and their destination squares must be correct. Collision-free choreography is **not** required for MVP.
 
-**Accepted:** castling is one chess half-move with two visual movements and a permitted special interaction. The precise choreography is **Open** and should be decided by comparing animations rather than inventing a universal rule now.
+Future alternatives considered, *none chosen for post-MVP*: a fixed rook jump; local sidestep; custom avoidance path; instant reposition; or a choreographed “warrior” interaction. The detailed choreography is **Open**.
 
 ## Mode, Appearance and settings
 
@@ -144,12 +152,12 @@ Separate artistic movement duration from post-arrival effects; visual effects ma
 
 ## What remains open before implementation planning
 
-1. Smallest representative game and exact constraints for the first Pairs experiment.
+1. Smallest representative game for the first Pairs experiment; the MVP must demonstrate positive-duration overlap for movements with no dependency forcing complete sequential execution (for example `1. e4 e5 2. Nf3 Nc6`).
 2. Exact Timeline/Projector contract, including move identity, compound events and seek semantics.
-3. How to decide start offsets and varying durations with the minimal DAG implementation.
+3. How to choose start offsets and varying durations with the minimal DAG implementation while satisfying both global start/finish order and chess-causal dependencies. The simple `Ng1`/`Qxf2+` path-clearing case is handled by start order; other intermediate crossing or capture events may need explicit constraints.
 4. How to validate special events while maintaining ordered completion and continuous motion.
 5. What quality threshold makes permitted visual intersections unacceptable.
 6. When to begin marker navigation and richer Mode settings.
 7. Stack, platform and deployment decisions — **not chosen by Pet Template**.
 
-**Next step (Proposal):** write a short, testable first-implementation plan after the owner reviews these records. No application code or backlog is included in this documentation PR.
+**Next step (Proposal):** write a short, testable first-implementation plan after the owner reviews these records. These research records contain no application code or backlog.
