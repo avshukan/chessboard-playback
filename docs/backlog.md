@@ -1,7 +1,7 @@
 # Backlog — Chessboard Playback
 
 > Planning candidates, not implementation authorization. Product scope and accepted decisions live in [Product Discovery](product-discovery.md); dependency and scheduling details in [Technical Research](technical-research.md).
-> Priorities are initial suggestions. No item is marked Ready before a task-readiness assessment.
+> Priorities are suggestions, not an owner-approved implementation schedule. All initial State values are `—`.
 
 ## Legend
 
@@ -9,7 +9,7 @@
 
 | Type | Description |
 | --- | --- |
-| Value | User-visible capability |
+| Value | New functionality, including internal enabling components |
 | Quality | Correctness, usability, reliability or performance |
 | Refactor | Internal cleanup (when code exists) |
 | Ops | Developer tooling, delivery and infrastructure |
@@ -26,48 +26,52 @@
 
 | State | Description |
 | --- | --- |
-| — | Task-readiness not yet run |
-| Ready | Ready to implement, after owner review |
-| Design | Needs analysis or an owner decision |
-| Blocked | Waiting for a concrete prerequisite |
+| — | Task-readiness has not been accepted by the owner |
+| Ready | Owner accepted readiness; implementation needs separate approval |
+| Design | Owner accepted the need for analysis or a decision |
+| Blocked | Owner accepted a finding of a concrete prerequisite |
 
 ## Workflow
 
-- Keep one candidate per row in `Todo`. IDs are stable and never reused; refer to them as `ID-1`, `ID-2`, etc. They are not GitHub Issue/PR numbers.
-- Use the existing `task-readiness` skill when selecting a candidate. It may recommend `Ready`, `Design` or `Blocked`; the owner decides what to accept. `Ready` alone does not authorize code changes.
-- Implementation requires owner approval, an isolated branch and a PR. Move an item to `Done` only when its agreed outcome is delivered and the PR is merged. Preserve its ID.
-- Move abandoned items to `Cancelled` with a reason. Do not silently delete rows.
-- GitHub Issues and extra task files are optional. No automation, mandatory labels, sweep schedule or fixed Ready quota is introduced by this document.
-- The first fixed-game visual experiment (`ID-2`) is smaller than MVP; general PGN support is a later step. Technologies and dates are **Open**.
+- Keep one candidate per row in `Todo`. IDs are unique and never reused. Refer to them as `ID-1`, `ID-2`, etc.; these are not GitHub Issue/PR numbers. New items receive the next number after the highest ID across all three tables.
+- Use the existing `task-readiness` skill for preparation. It **recommends** `Ready`, `Design` or `Blocked`; only after the owner accepts the assessment may an authorized PR update the State cell. `Ready` does **not** grant permission to implement.
+- Development requires separate owner approval, a working branch and a PR. For an implementation task, the delivering PR normally also moves its row to `Done`, so the completion is recorded upon merge. For a decision/research task without code, record the accepted outcome in a docs PR, moving it to `Done` in that PR. No additional PR is required just to close an item when the delivering PR already updates the backlog.
+- An item moves to `Done` only when its agreed outcome is delivered and accepted. In `Done`, Notes records the delivering PR and/or a pointer to the recorded decision. Move abandoned items to `Cancelled` by owner decision; its Notes records the reason. Never silently delete a row.
+- **ID-2 is the first implementation and a checkpoint**, not a disposable prototype: its code should be the minimal reusable basis for the MVP. Keep the scope narrow and do not prematurely implement generic PGN support. Verify overlap, ordered starts and finishes, pause **and resume** mid-movement, and a capture or special event **if feasible**, as in [Product Discovery's experiment](product-discovery.md#smallest-experiment-before-universal-pgn-support-accepted). The owner reviews the visual result before committing to further MVP implementation.
+- Reassess ID-3 through ID-8 and ID-15 through ID-16 after ID-2. Dependencies in Notes are proposed planning constraints for readiness review, not automatically accepted designs; row order is **not** a strict execution sequence.
+- Preserve the table header widths when editing. Shorten long cells instead of re-padding other rows; every row uses the same widths as its section header. The `prettier-ignore` comments protect the layout if a formatter is later installed.
+- GitHub Issues and extra task files are optional. No automated triage/promotion, labels, sweep schedule or Ready quota is introduced here. Technology choices, timelines and detailed task contracts remain **Open**.
 
 ## Todo
 
 <!-- prettier-ignore -->
 | ID  | Title                      | Type     | Level  | State   | Notes                                               |
 | --- | -------------------------- | -------- | ------ | ------- | --------------------------------------------------- |
-| 1   | Choose minimal dev stack   | Ops      | High   | —       | Owner choice before the first implementation        |
-| 2   | Build Pairs visual demo    | Value    | High   | —       | Fixed game; overlap, ordered starts/ends, pause     |
-| 3   | Add PGN main-line input    | Value    | High   | —       | Standard initial position; ignore variations        |
-| 4   | Normalize chess moves      | Quality  | High   | —       | Piece identity, paths, captures, special events     |
-| 5   | Build Pairs DAG planner    | Value    | High   | —       | Chess causality and global start/finish order       |
-| 6   | Project timeline scene     | Quality  | High   | —       | Deterministic positions mid-motion at time t        |
-| 7   | Render special chess moves | Value    | High   | —       | Captures, castling, en passant, promotion           |
-| 8   | Evaluate MVP playback      | Quality  | High   | —       | Watch 2-3 games; test spectacle/readability         |
-| 9   | Test Chess.com game links  | Value    | Low    | —       | Feasibility first; PGN paste is MVP fallback        |
+| 1   | Choose minimal dev stack   | Ops      | High   | —       | Support ID-2 as reusable MVP base                   |
+| 2   | Build Pairs visual demo    | Value    | High   | —       | Needs ID-1; reusable MVP base; see experiment       |
+| 3   | Add PGN main-line input    | Value    | High   | —       | Paste UI and main-line input; needs ID-4            |
+| 4   | Normalize chess moves      | Value    | High   | —       | PGN/SAN parse, validate, replay; after ID-2         |
+| 5   | Build Pairs DAG planner    | Value    | High   | —       | Needs ID-4; chess causality, start/finish order     |
+| 6   | Project timeline scene     | Value    | High   | —       | Needs ID-5; deterministic scene at time t           |
+| 7   | Handle special chess moves | Value    | High   | —       | Needs IDs 4-6,16; full event-to-visual slice        |
+| 8   | Evaluate MVP playback      | Quality  | High   | —       | Needs IDs 3-7,15-16; watch 2-3 games                |
+| 15  | Add MVP playback control   | Value    | High   | —       | Needs ID-6; reusable Play/Pause/resume              |
+| 16  | Add MVP 2D board view      | Value    | High   | —       | Needs ID-6; render board and moving pieces          |
+| 9   | Test Chess.com game links  | Value    | Low    | —       | Optional feasibility; PGN paste remains MVP         |
 | 10  | Add more playback modes    | Value    | Low    | —       | Classic, adaptive/maximal, presets, Custom          |
-| 11  | Add collision mitigation   | Quality  | Low    | —       | Generic Micro-offset; only after visual evidence    |
-| 12  | Choreograph knight path    | Value    | Low    | —       | Travel between pieces; they yield and return        |
+| 11  | Add collision mitigation   | Quality  | Low    | —       | Generic Micro-offset; after visual evidence         |
+| 12  | Choreograph knight path    | Value    | Low    | —       | Pass between pieces; they yield and return          |
 | 13  | Add navigation markers     | Value    | Low    | —       | Seek/jump and importance levels                     |
 | 14  | Export playback video      | Value    | Low    | —       | Video/GIF after MVP                                 |
 
 ## Done
 
 <!-- prettier-ignore -->
-| ID | Title | Type | Level | Notes |
-| --- | --- | --- | --- | --- |
+| ID  | Title                      | Type     | Level  | Notes                                                         |
+| --- | -------------------------- | -------- | ------ | ------------------------------------------------------------- |
 
 ## Cancelled
 
 <!-- prettier-ignore -->
-| ID | Title | Type | Level | Notes |
-| --- | --- | --- | --- | --- |
+| ID  | Title                      | Type     | Level  | Notes                                                         |
+| --- | -------------------------- | -------- | ------ | ------------------------------------------------------------- |
