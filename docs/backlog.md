@@ -37,8 +37,8 @@
 - Use the existing `task-readiness` skill for preparation. It **recommends** `Ready`, `Design` or `Blocked`; only after the owner accepts the assessment may an authorized PR update the State cell. `Ready` does **not** grant permission to implement.
 - Development requires separate owner approval, a working branch and a PR. For an implementation task, the delivering PR normally also moves its row to `Done`, so the completion is recorded upon merge. For a decision/research task without code, record the accepted outcome in a docs PR, moving it to `Done` in that PR. No additional PR is required just to close an item when the delivering PR already updates the backlog.
 - An item moves to `Done` only when its agreed outcome is delivered and accepted. In `Done`, Notes records the delivering PR and/or a pointer to the recorded decision. Move abandoned items to `Cancelled` by owner decision; its Notes records the reason. Never silently delete a row.
-- **ID-2 is the first implementation and a checkpoint**, not a disposable prototype: its code should be the minimal reusable basis for the MVP. Keep the scope narrow and do not prematurely implement generic PGN support. Verify overlap, ordered starts and finishes, pause **and resume** mid-movement, and a capture or special event **if feasible**, as in [Product Discovery's experiment](product-discovery.md#smallest-experiment-before-universal-pgn-support-accepted). The owner reviews the visual result before committing to further MVP implementation.
-- Reassess ID-3 through ID-8 and ID-15 through ID-16 after ID-2. Dependencies in Notes are proposed planning constraints for readiness review, not automatically accepted designs; row order is **not** a strict execution sequence.
+- **Accepted (2 December 2026):** ID-2 is the first reusable MVP implementation and visual checkpoint, not a throwaway prototype; see [Product Discovery's experiment](product-discovery.md#smallest-experiment-before-universal-pgn-support-accepted). For one fixed game, ID-2 provides minimal scheduling, a time-based scene, a 2D board with moving pieces, and Play/Pause/resume. Its experiment also tests overlap, ordered starts/finishes and, if feasible, a capture or special event.
+- ID-5, ID-6, ID-15 and ID-16 **extend the ID-2 foundations** to arbitrary normalized games; they are not prerequisites for the fixed-game demo. Reassess ID-3 through ID-8 and ID-15 through ID-16 after the ID-2 visual checkpoint. Dependencies in Notes are proposed planning constraints for readiness review, not automatically accepted designs; row order is **not** a strict execution sequence.
 - Preserve the table header widths when editing. Shorten long cells instead of re-padding other rows; every row uses the same widths as its section header. The `prettier-ignore` comments protect the layout if a formatter is later installed.
 - GitHub Issues and extra task files are optional. No automated triage/promotion, labels, sweep schedule or Ready quota is introduced here. Technology choices, timelines and detailed task contracts remain **Open**.
 
@@ -51,12 +51,12 @@
 | 2   | Build Pairs visual demo    | Value    | High   | —       | Needs ID-1; reusable MVP base; see experiment       |
 | 3   | Add PGN main-line input    | Value    | High   | —       | Paste UI and main-line input; needs ID-4            |
 | 4   | Normalize chess moves      | Value    | High   | —       | PGN/SAN parse, validate, replay; after ID-2         |
-| 5   | Build Pairs DAG planner    | Value    | High   | —       | Needs ID-4; chess causality, start/finish order     |
-| 6   | Project timeline scene     | Value    | High   | —       | Needs ID-5; deterministic scene at time t           |
+| 5   | Extend Pairs DAG planner   | Value    | High   | —       | Extend ID-2 scheduling; needs ID-4                  |
+| 6   | Extend timeline projection | Value    | High   | —       | Extend ID-2 projection; needs ID-5                  |
 | 7   | Handle special chess moves | Value    | High   | —       | Needs IDs 4-6,16; full event-to-visual slice        |
 | 8   | Evaluate MVP playback      | Quality  | High   | —       | Needs IDs 3-7,15-16; watch 2-3 games                |
-| 15  | Add MVP playback control   | Value    | High   | —       | Needs ID-6; reusable Play/Pause/resume              |
-| 16  | Add MVP 2D board view      | Value    | High   | —       | Needs ID-6; render board and moving pieces          |
+| 15  | Extend playback control    | Value    | High   | —       | Extend ID-2 playback to PGN; needs ID-6             |
+| 16  | Extend 2D board view       | Value    | High   | —       | Extend ID-2 rendering to PGN; needs ID-6            |
 | 9   | Test Chess.com game links  | Value    | Low    | —       | Optional feasibility; PGN paste remains MVP         |
 | 10  | Add more playback modes    | Value    | Low    | —       | Classic, adaptive/maximal, presets, Custom          |
 | 11  | Add collision mitigation   | Quality  | Low    | —       | Generic Micro-offset; after visual evidence         |
