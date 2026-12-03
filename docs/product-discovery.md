@@ -89,6 +89,8 @@ These are scope boundaries for the first MVP, not permanent rejections.
 
 Start with **one predetermined game** and a minimal 2D animation that proves Pairs is visually meaningful. No general PGN import is required for this experiment; general PGN is required for MVP.
 
+**Accepted (2 December 2026):** this first experiment is a minimal **reusable foundation for MVP**, not a throwaway prototype. The owner evaluates its visual result before proceeding with broader MVP implementation. Build only what the fixed-game demonstration needs; broader game support follows later.
+
 Test:
 - visible overlap of two consecutive half-moves;
 - completion order;
